@@ -1,0 +1,71 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { site } from '../../site.config';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog', (p) => import.meta.env.DEV || !p.data.draft);
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const { title, date, summary, cover, coverAlt, media } = post.data;
+const iso = date.toISOString().slice(0, 10);
+const isVideo = (src: string) => /\.(mp4|webm|mov|m4v)$/i.test(src);
+// One odd item at the end of the gallery spans the full width instead of leaving a gap.
+const items = media ?? [];
+---
+
+<Base title={title} description={summary ?? undefined} image={cover ?? undefined} current="writing">
+  <main class="wrap">
+    <article class="post">
+      <header class="post-header">
+        <div class="margin mono">
+          <time datetime={iso}>{iso.replaceAll('-', '·')}</time>
+        </div>
+        <div>
+          <h1>{title}</h1>
+          {summary && <p class="lede">{summary}</p>}
+        </div>
+      </header>
+
+      {
+        cover && (
+          <figure class="post-cover">
+            <img src={cover} alt={coverAlt ?? ''} fetchpriority="high" />
+            {coverAlt && <figcaption>{coverAlt}</figcaption>}
+          </figure>
+        )
+      }
+
+      <div class="post-body">
+        <div class="prose">
+          <Content />
+        </div>
+
+        {
+          items.length > 0 && (
+            <div class="gallery">
+              {items.map((m, i) => (
+                <figure class:list={{ wide: isVideo(m.src) || (items.length % 2 === 1 && i === items.length - 1) }}>
+                  {isVideo(m.src) ? (
+                    <video src={m.src} controls playsinline preload="metadata" />
+                  ) : (
+                    <img src={m.src} alt={m.caption ?? ''} loading="lazy" />
+                  )}
+                  {m.caption && <figcaption>{m.caption}</figcaption>}
+                </figure>
+              ))}
+            </div>
+          )
+        }
+      </div>
+
+      <footer class="post-foot">
+        <a class="link" href="/writing/">All writing</a>
+        <a class="link" href={`mailto:${site.email}?subject=${encodeURIComponent(title)}`}>Reply by email</a>
+      </footer>
+    </article>
+  </main>
+</Base>

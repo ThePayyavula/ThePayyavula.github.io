@@ -1,0 +1,70 @@
+---
+import '@fontsource-variable/newsreader';
+import '@fontsource-variable/instrument-sans';
+import '@fontsource-variable/jetbrains-mono';
+import '../styles/global.css';
+import { site } from '../site.config';
+import { ICON } from '../lib/render';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  current?: 'home' | 'writing';
+}
+
+const { title, description = site.description, image, current = 'home' } = Astro.props;
+const fullTitle = title ? `${title} · ${site.name}` : site.title;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = image ? new URL(image, Astro.site).toString() : undefined;
+const home = current === 'home' ? '' : '/';
+const year = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#f2f4f6" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content={current === 'writing' && title ? 'article' : 'website'} />
+    {ogImage && <meta property="og:image" content={ogImage} />}
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="wordmark" href="/">{site.name}</a>
+        <nav class="nav" aria-label="Main">
+          <a class="hide-sm" href={`${home}#projects`}>Projects</a>
+          <a class="hide-sm" href={`${home}#work`}>Work</a>
+          <a href="/writing/" aria-current={current === 'writing' ? 'page' : undefined}>Writing</a>
+          <a href={`https://github.com/${site.github}`}>GitHub <Fragment set:html={ICON.arrow} /></a>
+        </nav>
+      </div>
+    </header>
+
+    <slot />
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="contact" id="contact">
+          <div class="contact-body">
+            <h2>Email me at <a href={`mailto:${site.email}`}>{site.email}</a></h2>
+            <div class="contact-links">
+              <a class="link" href={site.linkedin}>LinkedIn <Fragment set:html={ICON.arrow} /></a>
+              <a class="link" href={`https://github.com/${site.github}`}>GitHub <Fragment set:html={ICON.arrow} /></a>
+            </div>
+            <p class="colophon">{site.name}, {year}. Fairfax, Virginia.</p>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,62 @@
+# Editor for the site. Open /admin, sign in with GitHub, and everything you
+# save is committed to the repository below, which rebuilds the site.
+backend:
+  name: github
+  repo: ThePayyavula/ThePayyavula.github.io
+  branch: main
+
+media_folder: public/media/uploads
+public_folder: /media/uploads
+
+collections:
+  - name: blog
+    label: Writing
+    label_singular: Post
+    folder: src/content/blog
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    summary: "{{title}}  ·  {{date}}"
+    sortable_fields: [date, title]
+    fields:
+      - { label: Title, name: title, widget: string }
+      - { label: Date, name: date, widget: datetime, date_format: "YYYY-MM-DD", time_format: false, format: "YYYY-MM-DD" }
+      - { label: Summary, name: summary, widget: text, required: false, hint: "One or two sentences. Shows in lists and link previews." }
+      - { label: Cover image, name: cover, widget: image, required: false }
+      - { label: Cover description, name: coverAlt, widget: string, required: false, hint: "What the cover shows, for screen readers. Also used as its caption." }
+      - label: Photos and videos
+        name: media
+        widget: list
+        required: false
+        hint: "Shown as a gallery under the post. .mp4 and .webm files play as video. Keep each file under 50 MB."
+        fields:
+          - { label: File, name: src, widget: file }
+          - { label: Caption, name: caption, widget: string, required: false }
+      - { label: Draft, name: draft, widget: boolean, default: false, hint: "Drafts stay off the live site." }
+      - { label: Body, name: body, widget: markdown }
+
+  - name: settings
+    label: Projects
+    files:
+      - name: projects
+        label: Project settings
+        file: src/data/projects.json
+        fields:
+          - label: Order by
+            name: sortBy
+            widget: select
+            options:
+              - { label: "Most recently updated", value: pushed }
+              - { label: "Most recently created", value: created }
+            default: pushed
+          - { label: Show forks, name: showForks, widget: boolean, default: true }
+          - label: Repositories
+            name: repos
+            widget: list
+            required: false
+            hint: "Only add a repository here to change how it shows. Everything else comes from GitHub automatically."
+            fields:
+              - { label: Repository name, name: name, widget: string, hint: "Exactly as on GitHub, like ragbench" }
+              - { label: Note, name: note, widget: text, required: false, hint: "Replaces the GitHub description" }
+              - { label: Screenshot or video, name: image, widget: file, required: false, hint: "Shown when this is the featured project" }
+              - { label: Pin to the top, name: pin, widget: boolean, default: false }
+              - { label: Hide, name: hide, widget: boolean, default: false }

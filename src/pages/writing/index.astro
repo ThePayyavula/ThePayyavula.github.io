@@ -1,0 +1,47 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+
+const posts = (await getCollection('blog', (p) => import.meta.env.DEV || !p.data.draft)).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+);
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+---
+
+<Base title="Writing" current="writing" description="Notes, photos and videos from what Rohan Payyavula is building and learning.">
+  <main class="wrap">
+    <div class="page-head">
+      <div class="section-head">
+        <h2>Writing</h2>
+        <p>Notes, photos and the occasional video from whatever I’m building or learning.</p>
+      </div>
+    </div>
+    {
+      posts.length ? (
+        <ol class="log">
+          {posts.map((p) => (
+            <li class:list={['entry', 'post-row', { 'no-cover': !p.data.cover }]}>
+              <div class="margin mono">
+                <time datetime={iso(p.data.date)}>{iso(p.data.date).replaceAll('-', '·')}</time>
+              </div>
+              <div class="entry-body">
+                <div>
+                  <h3 class="post-title">
+                    <a href={`/writing/${p.id}/`}>{p.data.title}</a>
+                    {p.data.draft && <span class="draft-flag">draft</span>}
+                  </h3>
+                  {p.data.summary && <p class="entry-text">{p.data.summary}</p>}
+                </div>
+                {p.data.cover && <img class="post-thumb" src={p.data.cover} alt={p.data.coverAlt ?? ''} loading="lazy" />}
+              </div>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <div class="section-head">
+          <p class="empty">Nothing published yet.</p>
+        </div>
+      )
+    }
+  </main>
+</Base>

@@ -1,0 +1,234 @@
+---
+import fs from 'node:fs';
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { site } from '../site.config';
+import { work, tools, certifications, education } from '../data/work';
+import overrides from '../data/projects.json';
+import { fetchRepos, fetchRepoDetails } from '../lib/github';
+import { buildModel, modelKey, featuredHTML, repoListHTML, forksHTML, ym, type Overrides, type Repo } from '../lib/render';
+
+// Projects come from GitHub at build time. The script at the bottom checks again in the browser.
+const token = process.env.GITHUB_TOKEN;
+const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+let repos: Repo[] = [];
+try {
+  repos = await fetchRepos(site.github, headers);
+} catch (e) {
+  console.warn(`[projects] ${(e as Error).message}. The page will load projects in the browser instead.`);
+}
+const model = buildModel(repos, overrides as Overrides);
+if (model.featured) model.featured = await fetchRepoDetails(site.github, model.featured, headers);
+
+const posts = (await getCollection('blog', (p) => import.meta.env.DEV || !p.data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
+  .slice(0, 3);
+
+const hasPortrait = fs.existsSync(`public${site.portrait}`);
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+---
+
+<Base>
+  <main class="wrap" data-gh-key={modelKey(model)}>
+    <section class="hero" aria-labelledby="hero-title">
+      <div>
+        <p class="hero-role rise">Full stack developer at Appteon, Reston, Virginia</p>
+        <h1 id="hero-title" class="rise rise-2">I build healthcare software, from the iOS app to the Lambda behind it</h1>
+        <p class="hero-sub rise rise-3">
+          Right now that’s Cogniq Health, clinical documentation and coding for physicians. Before it, AI tools at REAN
+          Foundation, an onboarding chatbot at Northrop Grumman, and two years teaching at George Mason, where I finished my
+          Computer Science degree in 2026.
+        </p>
+        <div class="hero-actions rise rise-4">
+          <a class="btn btn-primary" href={`mailto:${site.email}`}>Email me</a>
+          <a class="btn btn-secondary" href="#work">Work history</a>
+        </div>
+      </div>
+      <div class="rise rise-3" data-slot="featured">
+        {
+          model.featured ? (
+            <Fragment set:html={featuredHTML(model.featured)} />
+          ) : (
+            <article class="featured featured-empty">
+              <p>My projects load from GitHub.</p>
+              <p>
+                <a class="link" href={`https://github.com/${site.github}`}>See them on github.com/{site.github}</a>
+              </p>
+            </article>
+          )
+        }
+      </div>
+    </section>
+
+    <section class="section" id="projects" aria-labelledby="projects-title">
+      <div class="section-head">
+        <h2 id="projects-title">Projects</h2>
+        <p>
+          Straight from <a href={`https://github.com/${site.github}`}>github.com/{site.github}</a>, most recently updated
+          first. A new repository shows up here on its own.
+        </p>
+      </div>
+      <ol class="log" data-slot="list" set:html={repoListHTML(model.rest)} />
+      <div data-slot="forks" set:html={forksHTML(model.forks)} />
+    </section>
+
+    <section class="section" id="work" aria-labelledby="work-title">
+      <div class="section-head">
+        <h2 id="work-title">Work</h2>
+        <p>{work.length} roles since 2024, newest first.</p>
+      </div>
+      <ol class="log">
+        {
+          work.map((job) => (
+            <li class="entry">
+              <div class="margin mono">
+                <time datetime={job.start}>{ym(job.start)}</time>
+                <span class="to">{job.end ? `to ${ym(job.end)}` : 'to now'}</span>
+              </div>
+              <div class="entry-body">
+                <h3 class="entry-title">
+                  {job.role} <span class="org">at {job.org}</span>
+                </h3>
+                <p class="entry-place">{job.place}</p>
+                <p class="entry-text">{job.summary}</p>
+                {job.notes && (
+                  <ul class="entry-notes">
+                    {job.notes.map((n) => (
+                      <li>{n}</li>
+                    ))}
+                  </ul>
+                )}
+                {job.stack && <p class="entry-meta mono">{job.stack.join('  ·  ')}</p>}
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <section class="section" id="writing" aria-labelledby="writing-title">
+      <div class="section-head">
+        <h2 id="writing-title">Writing</h2>
+        <p>Notes, photos and the occasional video from whatever I’m building or learning.</p>
+      </div>
+      {
+        posts.length ? (
+          <>
+            <ol class="log">
+              {posts.map((p) => (
+                <li class:list={['entry', 'post-row', { 'no-cover': !p.data.cover }]}>
+                  <div class="margin mono">
+                    <time datetime={iso(p.data.date)}>{iso(p.data.date).replaceAll('-', '·')}</time>
+                  </div>
+                  <div class="entry-body">
+                    <div>
+                      <h3 class="post-title">
+                        <a href={`/writing/${p.id}/`}>{p.data.title}</a>
+                        {p.data.draft && <span class="draft-flag">draft</span>}
+                      </h3>
+                      {p.data.summary && <p class="entry-text">{p.data.summary}</p>}
+                    </div>
+                    {p.data.cover && <img class="post-thumb" src={p.data.cover} alt={p.data.coverAlt ?? ''} loading="lazy" />}
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <p class="more">
+              <a class="link" href="/writing/">
+                All writing
+              </a>
+            </p>
+          </>
+        ) : (
+          <div class="section-head">
+            <p class="empty">Nothing published yet.</p>
+          </div>
+        )
+      }
+    </section>
+
+    <section class="section" id="about" aria-labelledby="about-title">
+      <div class="section-head">
+        <h2 id="about-title">About</h2>
+      </div>
+      <div class="about">
+        <div class="about-body">
+          <div class="about-text">
+            {hasPortrait && <img class="portrait" src={site.portrait} alt={`${site.name}`} />}
+            <p>
+              I studied Computer Science at George Mason from 2022 to 2026, and spent most of that time working alongside
+              it: internships in AI, backend and full stack work, plus two years teaching, first Calculus II and III, then
+              Full Stack Web Development.
+            </p>
+            <p>
+              The work I like best is where the software meets someone at the other end. A physician choosing a visit
+              level, a new hire on their first day, a student stuck on an integral. When I cut a data workflow’s manual
+              processing time by 90%, that was time real people got back.
+            </p>
+            <p>
+              The roles I’m most interested in are software engineering, AI and ML, backend, data, and embedded and
+              edge systems.
+            </p>
+          </div>
+          <div class="facts">
+            <div>
+              <h3>Tools I reach for</h3>
+              <ul class="inline">{tools.map((t) => <li>{t}</li>)}</ul>
+            </div>
+            <div>
+              <h3>Education</h3>
+              <ul>
+                {
+                  education.map((e) => (
+                    <li>
+                      {e.what}, {e.school} <span class="mono muted">{e.years}</span>
+                    </li>
+                  ))
+                }
+              </ul>
+            </div>
+            <div>
+              <h3>Certifications</h3>
+              <ul>{certifications.map((c) => <li>{c}</li>)}</ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<script>
+  import { site } from '../site.config';
+  import overrides from '../data/projects.json';
+  import { fetchRepos, fetchRepoDetails } from '../lib/github';
+  import { buildModel, modelKey, featuredHTML, repoListHTML, forksHTML, type Overrides, type Repo } from '../lib/render';
+
+  // Picks up repositories created since the last build. Cached for ten minutes per visit
+  // to stay well inside GitHub's limit of 60 anonymous requests an hour.
+  async function refresh() {
+    const root = document.querySelector<HTMLElement>('[data-gh-key]');
+    if (!root) return;
+    const cacheKey = `gh:${site.github}`;
+    let repos: Repo[] | null = null;
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(cacheKey) ?? 'null');
+      if (cached && Date.now() - cached.t < 10 * 60 * 1000) repos = cached.repos;
+    } catch {}
+    if (!repos) {
+      repos = await fetchRepos(site.github);
+      sessionStorage.setItem(cacheKey, JSON.stringify({ t: Date.now(), repos }));
+    }
+    const model = buildModel(repos, overrides as Overrides);
+    const key = modelKey(model);
+    if (key === root.dataset.ghKey) return;
+    if (model.featured) model.featured = await fetchRepoDetails(site.github, model.featured);
+    const slot = (name: string) => root.querySelector<HTMLElement>(`[data-slot="${name}"]`);
+    if (model.featured) slot('featured')!.innerHTML = featuredHTML(model.featured);
+    slot('list')!.innerHTML = repoListHTML(model.rest);
+    slot('forks')!.innerHTML = forksHTML(model.forks);
+    root.dataset.ghKey = key;
+  }
+
+  refresh().catch(() => {});
+</script>
