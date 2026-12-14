@@ -24,7 +24,7 @@ npm run build    # production build into dist/
 2. In the repo: Settings → Pages → Source: **GitHub Actions**.
 3. The workflow in `.github/workflows/deploy.yml` builds on every push and once a day, so new repos get baked in even if you don't touch the site.
 
-Using a different repo name or host? Change `site` in `astro.config.mjs` and `repo` in `public/admin/config.yml`.
+The site is served at https://www.rohanpayyavula.com (custom domain set in Settings → Pages; DNS: `www` CNAME to `thepayyavula.github.io`, apex A records to GitHub Pages). Using a different repo or host? Change `site` in `astro.config.mjs` and `repo` in `public/admin/config.yml`.
 
 ## The editor at /admin
 

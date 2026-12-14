@@ -1,7 +1,7 @@
 import { defineConfig } from 'astro/config';
 
-// If you deploy somewhere other than ThePayyavula.github.io, change `site`.
+// The live address. Also set as the custom domain in the repo's Pages settings.
 export default defineConfig({
-  site: 'https://thepayyavula.github.io',
+  site: 'https://www.rohanpayyavula.com',
   devToolbar: { enabled: false },
 });
