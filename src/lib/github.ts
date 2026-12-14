@@ -1,6 +1,6 @@
 // Talks to the public GitHub API. Runs at build time and again in the browser,
 // so a repo you create today shows up before the next rebuild.
-import { normalizeRepo, readmeExcerpt, type Repo } from './render';
+import { normalizeRepo, readmeExcerpt, safeUrl, type Repo } from './render';
 
 const API = 'https://api.github.com';
 
@@ -16,6 +16,7 @@ async function get(path: string, headers: Record<string, string>, raw = false) {
 }
 
 export async function fetchRepos(user: string, headers: Record<string, string> = {}): Promise<Repo[]> {
+  if (!/^[A-Za-z0-9-]{1,39}$/.test(user)) throw new Error('Invalid GitHub username');
   const raw = await get(`/users/${user}/repos?type=owner&sort=pushed&per_page=100`, headers);
   return (raw as any[]).map(normalizeRepo);
 }
@@ -26,9 +27,9 @@ export async function fetchRepoDetails(
   headers: Record<string, string> = {},
 ): Promise<Repo> {
   const [languages, readme, commits] = await Promise.all([
-    get(`/repos/${user}/${repo.name}/languages`, headers).catch(() => ({})),
-    get(`/repos/${user}/${repo.name}/readme`, headers, true).catch(() => ''),
-    get(`/repos/${user}/${repo.name}/commits?per_page=3`, headers).catch(() => []),
+    get(`/repos/${user}/${encodeURIComponent(repo.name)}/languages`, headers).catch(() => ({})),
+    get(`/repos/${user}/${encodeURIComponent(repo.name)}/readme`, headers, true).catch(() => ''),
+    get(`/repos/${user}/${encodeURIComponent(repo.name)}/commits?per_page=3`, headers).catch(() => []),
   ]);
   return {
     ...repo,
@@ -37,7 +38,7 @@ export async function fetchRepoDetails(
     commits: (commits as any[]).map((c) => ({
       message: String(c.commit?.message ?? '').split('\n')[0].slice(0, 90),
       date: c.commit?.author?.date ?? '',
-      url: c.html_url,
+      url: safeUrl(c.html_url),
     })),
   };
 }

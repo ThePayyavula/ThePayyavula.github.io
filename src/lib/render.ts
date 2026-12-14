@@ -35,8 +35,8 @@ export function normalizeRepo(r: any): Repo {
   return {
     name: r.name,
     description: r.description ?? '',
-    url: r.html_url,
-    homepage: r.homepage ?? '',
+    url: safeUrl(r.html_url),
+    homepage: safeUrl(r.homepage ?? ''),
     language: r.language ?? null,
     stars: r.stargazers_count ?? 0,
     fork: !!r.fork,
@@ -53,7 +53,7 @@ export function buildModel(all: Repo[], o: Overrides): Model {
     .map((r) => {
       const x = byName.get(r.name.toLowerCase());
       if (!x) return r;
-      return { ...r, note: x.note || undefined, image: x.image || undefined, pin: !!x.pin, hidden: !!x.hide };
+      return { ...r, note: x.note || undefined, image: safeUrl(x.image, true) || undefined, pin: !!x.pin, hidden: !!x.hide };
     })
     .filter((r) => !r.hidden)
     .sort((a, b) => Number(!!b.pin) - Number(!!a.pin) || b[key].localeCompare(a[key]));
@@ -101,6 +101,19 @@ export function ym(iso: string) {
 export function longDate(iso: string) {
   if (!iso) return '';
   return `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+}
+
+// Only plain web links (or paths on this site) ever reach an href or src.
+// A repo homepage like "javascript:..." is dropped instead of rendered.
+export function safeUrl(u: string | undefined, allowPath = false) {
+  if (!u) return '';
+  if (allowPath && /^\/(?!\/)/.test(u)) return u;
+  try {
+    const url = new URL(u);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
+  } catch {
+    return '';
+  }
 }
 
 export function esc(s: string) {

@@ -1,5 +1,13 @@
 {
   "sortBy": "pushed",
   "showForks": true,
-  "repos": []
+  "repos": [
+    {
+      "name": "ThePayyavula.github.io",
+      "note": "",
+      "image": "",
+      "pin": false,
+      "hide": true
+    }
+  ]
 }
